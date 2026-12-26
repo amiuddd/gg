@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MusicEarn - Escuchar música y ganar</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color:#fff; min-height:100vh; padding:20px; }
+        .container { max-width:1200px; margin:0 auto; }
+        header { display:flex; justify-content:space-between; align-items:center; padding:20px 0; border-bottom:1px solid rgba(255,255,255,0.1); margin-bottom:30px; flex-wrap:wrap; gap:20px; }
+        .logo { font-size:2rem; font-weight:bold; background:linear-gradient(45deg,#1DB954,#1ed760); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .balance-box { background:rgba(255,255,255,0.1); padding:15px 25px; border-radius:15px; backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.2); display:flex; align-items:center; gap:15px; }
+        .balance-box .amount { font-size:1.8rem; font-weight:bold; color:#1DB954; }
+        .balance-box .label { font-size:0.9rem; color:#aaa; }
+        .tabs { display:flex; gap:10px; margin-bottom:30px; flex-wrap:wrap; }
+        .tab-btn { padding:12px 25px; border:none; border-radius:10px; background:rgba(255,255,255,0.1); color:#fff; cursor:pointer; font-size:1rem; transition:all 0.3s; border:1px solid transparent; }
+        .tab-btn:hover { background:rgba(255,255,255,0.2); }
+        .tab-btn.active { background:#1DB954; color:#000; font-weight:bold; border-color:#1DB954; }
+        .tab-content { display:none; animation:fadeIn 0.3s; }
+        .tab-content.active { display:block; }
+        @keyframes fadeIn { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+        .task-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px,1fr)); gap:20px; }
+        .task-card { background:rgba(255,255,255,0.08); border-radius:15px; padding:25px; border:1px solid rgba(255,255,255,0.1); transition:all 0.3s; position:relative; overflow:hidden; }
+        .task-card:hover { transform:translateY(-5px); border-color:#1DB954; box-shadow:0 10px 30px rgba(29,185,84,0.2); }
+        .task-card.completed { opacity:0.6; border-color:#555; }
+        .task-card.completed::after { content:'✓ COMPLETADA'; position:absolute; top:15px; right:15px; background:#1DB954; color:#000; padding:5px 12px; border-radius:20px; font-size:0.75rem; font-weight:bold; }
+        .task-icon { font-size:2.5rem; margin-bottom:15px; }
+        .task-title { font-size:1.2rem; font-weight:bold; margin-bottom:10px; }
+        .task-desc { color:#aaa; font-size:0.9rem; margin-bottom:15px; line-height:1.5; }
+        .task-reward { display:inline-block; background:rgba(29,185,84,0.2); color:#1DB954; padding:8px 15px; border-radius:20px; font-weight:bold; font-size:0.95rem; margin-bottom:15px; }
+        .task-btn { width:100%; padding:12px; border:none; border-radius:10px; background:#1DB954; color:#000; font-weight:bold; font-size:1rem; cursor:pointer; transition:all 0.3s; }
+        .task-btn:hover:not(:disabled) { background:#1ed760; transform:scale(1.02); }
+        .task-btn:disabled { background:#555; color:#888; cursor:not-allowed; }
+        .task-btn.spotify-btn { background:#1DB954; color:#fff; }
+        .bank-form { max-width:500px; background:rgba(255,255,255,0.08); padding:30px; border-radius:15px; border:1px solid rgba(255,255,255,0.1); }
+        .form-group { margin-bottom:20px; }
+        .form-group label { display:block; margin-bottom:8px; color:#ccc; font-size:0.95rem; }
+        .form-group input, .form-group select { width:100%; padding:12px 15px; border:1px solid rgba(255,255,255,0.2); border-radius:10px; background:rgba(255,255,255,0.05); color:#fff; font-size:1rem; outline:none; }
+        .form-group input:focus, .form-group select:focus { border-color:#1DB954; }
+        .form-group select option { background:#1a1a2e; color:#fff; }
+        .form-group .hint { font-size:0.8rem; color:#aaa; margin-top:6px; line-height:1.4; }
+        .save-btn { width:100%; padding:15px; border:none; border-radius:10px; background:#1DB954; color:#000; font-weight:bold; font-size:1.1rem; cursor:pointer; }
+        .save-btn:hover { background:#1ed760; }
+        .bank-info { background:rgba(29,185,84,0.1); padding:20px; border-radius:10px; border:1px solid rgba(29,185,84,0.3); margin-top:20px; }
+        .notification { position:fixed; top:20px; right:20px; background:#1DB954; color:#000; padding:15px 25px; border-radius:10px; font-weight:bold; transform:translateX(400px); transition:transform 0.3s; z-index:1000; }
+        .notification.show { transform:translateX(0); }
+        .spotify-embed { margin:15px 0; border-radius:12px; overflow:hidden; }
+        .timer { font-size:1.5rem; font-weight:bold; color:#1DB954; text-align:center; margin:10px 0; }
+        .progress-bar { height:6px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden; margin:10px 0; }
+        .progress-bar .fill { height:100%; background:#1DB954; width:0%; transition:width 1s linear; }
+        .withdraw-btn { background:#ff6b6b; color:#fff; padding:12px 25px; border:none; border-radius:10px; font-weight:bold; cursor:pointer; margin-top:20px; transition:all 0.3s; }
+        .withdraw-btn:hover { background:#ff5252; }
+        .withdraw-btn:disabled { background:#555; cursor:not-allowed; }
+        .highlight-task { border:2px solid #1DB954; box-shadow:0 0 20px rgba(29,185,84,0.3); }
+        @media (max-width:600px) { .logo{font-size:1.5rem;} .balance-box .amount{font-size:1.3rem;} header{flex-direction:column; align-items:flex-start;} }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">🎵 MusicEarn</div>
+            <div class="balance-box">
+                <div>
+                    <div class="label">Saldo disponible</div>
+                    <div class="amount" id="balance">$0.00</div>
+                </div>
+                <button class="withdraw-btn" id="withdrawBtn" onclick="withdraw()" disabled>Retirar</button>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('tasks', this)">📋 Tareas</button>
+            <button class="tab-btn" onclick="showTab('bank', this)">🏦 Mi Banco</button>
+            <button class="tab-btn" onclick="showTab('history', this)">📜 Historial</button>
+        </div>
+
+        <div id="tasks" class="tab-content active">
+            <div class="task-grid" id="taskGrid"></div>
+        </div>
+
+        <div id="bank" class="tab-content">
+            <div class="bank-form">
+                <h2 style="margin-bottom:20px;">Configura tu cuenta bancaria</h2>
+
+                <div class="form-group">
+                    <label>Método de pago</label>
+                    <select id="bankName" disabled>
+                        <option value="yape" selected>Yape (billetera móvil)</option>
+                    </select>
+                    <div class="hint">Único método disponible: Yape.</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Número de celular Yape</label>
+                    <input type="tel" id="yapePhone" placeholder="9XX XXX XXX" maxlength="11" inputmode="numeric">
+                    <div class="hint">
+                        📱 Escribe el <strong>número de celular</strong> asociado a tu Yape, con 9 dígitos.<br>
+                        Ejemplo: <strong>987654321</strong> (sin espacios ni guiones).
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Código de seguridad Yape (opcional)</label>
+                    <input type="password" id="yapeCode" placeholder="••••" maxlength="4" inputmode="numeric">
+                    <div class="hint">
+                        🔒 Son los <strong>4 dígitos</strong> que usas para confirmar tus pagos en Yape.<br>
+                        Ejemplo: <strong>1234</strong>. No se muestra por seguridad.
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Titular de la cuenta Yape</label>
+                    <input type="text" id="accountHolder" placeholder="Nombre completo">
+                    <div class="hint">👤 Nombre tal como aparece en tu app Yape.</div>
+                </div>
+
+                <button class="save-btn" onclick="saveBank()">💾 Guardar datos bancarios</button>
+
+                <div id="bankSaved" class="bank-info" style="display:none;">
+                    <h3>✅ Cuenta guardada correctamente</h3>
+                    <p id="bankSummary"></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="history" class="tab-content">
+            <div class="bank-form">
+                <h2 style="margin-bottom:20px;">Historial de ganancias</h2>
+                <div id="historyList"><p style="color:#aaa;">Aún no has completado ninguna tarea.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        let state = { balance:0, tasks:[], bank:null, history:[], listeningTimer:null };
+
+        // Enlaces de Spotify
+        const SPOTIFY_PREVIEW_URL = 'https://open.spotify.com/intl-es/album/1Ngwxki7PHo74MqYfaDpP6';
+        const SPOTIFY_PREVIEW_EMBED = 'https://open.spotify.com/embed/album/1Ngwxki7PHo74MqYfaDpP6?utm_source=generator&theme=0';
+
+        const SPOTIFY_WAKE_URL = 'https://open.spotify.com/intl-es/album/3MLXJ6T1g1EkarXZvn3DGL?si=LaGy9zIpTnikNqtMrRemyg';
+        const SPOTIFY_WAKE_EMBED = 'https://open.spotify.com/embed/album/3MLXJ6T1g1EkarXZvn3DGL?utm_source=generator&theme=0';
+
+        const SPOTIFY_BOOM_URL = 'https://open.spotify.com/intl-es/track/53Hk7FOEk2unv4cAAqMZK9?si=7bed10e131d04209';
+        const SPOTIFY_BOOM_EMBED = 'https://open.spotify.com/embed/track/53Hk7FOEk2unv4cAAqMZK9?utm_source=generator&theme=0';
+
+        function loadState() {
+            const saved = localStorage.getItem('musicEarnState');
+            if (saved) { state = JSON.parse(saved); state.listeningTimer = null; }
+        }
+        function saveState() {
+            localStorage.setItem('musicEarnState', JSON.stringify({
+                balance:state.balance, tasks:state.tasks, bank:state.bank, history:state.history
+            }));
+        }
+
+        // 3 tareas de escuchar música
+        const TASK_DEFINITIONS = [
+            {
+                id:'listen_preview',
+                icon:'🎵',
+                title:'Escuchar música - Preview (DEEB OB)',
+                description:'Escucha el álbum "Preview" de DEEB OB en Spotify. Se abrirá el enlace oficial. Mantén la escucha al menos 30 segundos para completar la tarea.',
+                reward:1.50,
+                type:'spotify',
+                spotifyUrl:SPOTIFY_PREVIEW_URL,
+                spotifyEmbed:SPOTIFY_PREVIEW_EMBED,
+                duration:30,
+                highlight:true
+            },
+            {
+                id:'listen_wake',
+                icon:'🎶',
+                title:'Escuchar música - Wake It Up (DEEB OB)',
+                description:'Escucha el álbum "Wake It Up" de DEEB OB en Spotify. Se abrirá el enlace oficial. Mantén la escucha al menos 30 segundos para completar la tarea.',
+                reward:1.50,
+                type:'spotify',
+                spotifyUrl:SPOTIFY_WAKE_URL,
+                spotifyEmbed:SPOTIFY_WAKE_EMBED,
+                duration:30,
+                highlight:false
+            },
+            {
+                id:'listen_boom',
+                icon:'🎧',
+                title:'Escuchar música - Boom (K3nndricck Lam4rr)',
+                description:'Escucha la canción "Boom" de K3nndricck Lam4rr & R4yy Vvaughhn ft. J4yy R0cck en Spotify. Se abrirá el enlace oficial. Mantén la escucha al menos 30 segundos para completar la tarea.',
+                reward:1.25,
+                type:'spotify',
+                spotifyUrl:SPOTIFY_BOOM_URL,
+                spotifyEmbed:SPOTIFY_BOOM_EMBED,
+                duration:30,
+                highlight:false
+            }
+        ];
+
+        function initTasks() {
+            const completedMap = {};
+            if (state.tasks && state.tasks.length > 0) {
+                state.tasks.forEach(t => { completedMap[t.id] = t.completed; });
+            }
+            state.tasks = TASK_DEFINITIONS.map(def => ({
+                ...def,
+                completed: completedMap[def.id] || false
+            }));
+            saveState();
+        }
+
+        function renderTasks() {
+            const grid = document.getElementById('taskGrid');
+            grid.innerHTML = '';
+            state.tasks.forEach(task => {
+                const card = document.createElement('div');
+                card.className = `task-card ${task.completed ? 'completed' : ''} ${task.highlight ? 'highlight-task' : ''}`;
+                card.id = `task-${task.id}`;
+
+                let extraContent = '';
+                let timerContent = '';
+                if (task.type === 'spotify' && !task.completed) {
+                    extraContent = `
+                        <div class="spotify-embed">
+                            <iframe style="border-radius:12px" src="${task.spotifyEmbed}" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+                        </div>`;
+                    timerContent = `
+                        <div class="timer" id="timer-${task.id}">00:30</div>
+                        <div class="progress-bar"><div class="fill" id="progress-${task.id}"></div></div>`;
+                }
+
+                card.innerHTML = `
+                    <div class="task-icon">${task.icon}</div>
+                    <div class="task-title">${task.title}</div>
+                    <div class="task-desc">${task.description}</div>
+                    <div class="task-reward">💰 $${task.reward.toFixed(2)}</div>
+                    ${extraContent}
+                    ${timerContent}
+                    <button class="task-btn ${task.type === 'spotify' ? 'spotify-btn' : ''}"
+                            id="btn-${task.id}"
+                            onclick="startTask('${task.id}')"
+                            ${task.completed ? 'disabled' : ''}>
+                        ${task.completed ? '✅ Completada' : '🎧 Escuchar música'}
+                    </button>`;
+                grid.appendChild(card);
+            });
+        }
+
+        function startTask(taskId) {
+            const task = state.tasks.find(t => t.id === taskId);
+            if (!task || task.completed) return;
+            window.open(task.spotifyUrl, '_blank');
+            startTimer(task);
+        }
+
+        function startTimer(task) {
+            const btn = document.getElementById(`btn-${task.id}`);
+            const timerEl = document.getElementById(`timer-${task.id}`);
+            const progressEl = document.getElementById(`progress-${task.id}`);
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Escuchando...'; }
+            let remaining = task.duration;
+            if (timerEl) timerEl.textContent = formatTime(remaining);
+            if (progressEl) progressEl.style.width = '0%';
+            if (state.listeningTimer) clearInterval(state.listeningTimer);
+
+            state.listeningTimer = setInterval(() => {
+                remaining--;
+                const pct = ((task.duration - remaining) / task.duration) * 100;
+                if (timerEl) timerEl.textContent = formatTime(remaining);
+                if (progressEl) progressEl.style.width = `${pct}%`;
+                if (remaining <= 0) {
+                    clearInterval(state.listeningTimer);
+                    state.listeningTimer = null;
+                    completeTask(task);
+                }
+            }, 1000);
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds/60).toString().padStart(2,'0');
+            const s = (seconds%60).toString().padStart(2,'0');
+            return `${m}:${s}`;
+        }
+
+        function completeTask(task) {
+            task.completed = true;
+            state.balance += task.reward;
+            state.history.unshift({
+                task:task.title,
+                reward:task.reward,
+                date:new Date().toLocaleString('es-ES')
+            });
+            saveState();
+            updateBalance();
+            renderTasks();
+            renderHistory();
+            showNotification(`🎉 ¡Tarea completada! +$${task.reward.toFixed(2)}`);
+        }
+
+        function updateBalance() {
+            document.getElementById('balance').textContent = `$${state.balance.toFixed(2)}`;
+            document.getElementById('withdrawBtn').disabled = state.balance < 5;
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            if (state.history.length === 0) {
+                list.innerHTML = '<p style="color:#aaa;">Aún no has completado ninguna tarea.</p>';
+                return;
+            }
+            list.innerHTML = state.history.map(h => `
+                <div style="padding:12px; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:bold;">${h.task}</div>
+                        <div style="color:#aaa; font-size:0.85rem;">${h.date}</div>
+                    </div>
+                    <div style="color:#1DB954; font-weight:bold;">+$${h.reward.toFixed(2)}</div>
+                </div>`).join('');
+        }
+
+        function showTab(tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        function saveBank() {
+            const phone = document.getElementById('yapePhone').value.trim();
+            const code = document.getElementById('yapeCode').value.trim();
+            const holder = document.getElementById('accountHolder').value.trim();
+
+            if (!/^9\d{8}$/.test(phone)) {
+                showNotification('⚠️ El número Yape debe tener 9 dígitos y empezar por 9');
+                return;
+            }
+            if (code && !/^\d{4}$/.test(code)) {
+                showNotification('⚠️ El código Yape debe tener 4 dígitos');
+                return;
+            }
+            if (!holder) {
+                showNotification('⚠️ Escribe el titular de la cuenta Yape');
+                return;
+            }
+
+            state.bank = { method:'Yape', phone, code, holder };
+            saveState();
+
+            const maskedPhone = phone.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
+            document.getElementById('bankSaved').style.display = 'block';
+            document.getElementById('bankSummary').textContent =
+                `Titular: ${holder} · Yape: ${maskedPhone}${code ? ' · Código: ****' : ''}`;
+            showNotification('✅ Datos bancarios guardados');
+        }
+
+        function withdraw() {
+            if (state.balance < 5) { showNotification('⚠️ Necesitas al menos $5.00 para retirar'); return; }
+            if (!state.bank) { showNotification('⚠️ Configura tus datos bancarios primero'); return; }
+            showNotification(`💸 Retiro de $${state.balance.toFixed(2)} solicitado a Yape ${state.bank.phone}`);
+            state.balance = 0;
+            saveState();
+            updateBalance();
+        }
+
+        function showNotification(msg) {
+            const n = document.getElementById('notification');
+            n.textContent = msg;
+            n.classList.add('show');
+            setTimeout(() => n.classList.remove('show'), 3000);
+        }
+
+        function migrateOldTasks() {
+            if (state.tasks && state.tasks.length > 0) {
+                const hasOtherTasks = state.tasks.some(t => !['listen_preview','listen_wake','listen_boom'].includes(t.id));
+                if (hasOtherTasks) { state.tasks = []; }
+            }
+            if (state.bank && state.bank.method !== 'Yape') {
+                state.bank = null;
+            }
+        }
+
+        loadState();
+        migrateOldTasks();
+        initTasks();
+        renderTasks();
+        renderHistory();
+        updateBalance();
+
+        if (state.bank && state.bank.method === 'Yape') {
+            document.getElementById('yapePhone').value = state.bank.phone;
+            document.getElementById('accountHolder').value = state.bank.holder;
+            document.getElementById('bankSaved').style.display = 'block';
+            const maskedPhone = state.bank.phone.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
+            document.getElementById('bankSummary').textContent =
+                `Titular: ${state.bank.holder} · Yape: ${maskedPhone}${state.bank.code ? ' · Código: ****' : ''}`;
+        }
+
+        window.addEventListener('beforeunload', () => {
+            if (state.listeningTimer) clearInterval(state.listeningTimer);
+        });
+    </script>
+</body>
+</html>
