@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SolWallet Pro — Banca Digital Perú</title>
+<style>
+  :root {
+    --bg-0:#06070d; --bg-1:#0b0d17; --bg-2:#121522; --bg-3:#1a1e2e;
+    --border:rgba(255,255,255,0.07); --border-strong:rgba(255,255,255,0.14);
+    --text-0:#f5f7ff; --text-1:#a7b0c8; --text-2:#6b7490;
+    --accent:#6366f1; --accent-2:#8b5cf6;
+    --success:#10b981; --danger:#ef4444; --warning:#f59e0b;
+    --yape:#7c2d8f; --yape-light:#a855f7;
+    --plin:#00a9e0; --plin-light:#38bdf8;
+    --radius:16px; --radius-sm:10px;
+    --shadow:0 20px 50px -12px rgba(0,0,0,0.6);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:var(--bg-0); color:var(--text-0);
+    -webkit-font-smoothing:antialiased;
+    display:flex; min-height:100vh; overflow-x:hidden;
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar {
+    width:240px; flex-shrink:0; background:var(--bg-1);
+    border-right:1px solid var(--border); padding:24px 16px;
+    display:flex; flex-direction:column; gap:8px;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand { display:flex; align-items:center; gap:10px; padding:8px 12px 24px; border-bottom:1px solid var(--border); margin-bottom:8px; }
+  .brand-logo {
+    width:36px; height:36px; border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:16px;
+    box-shadow:0 8px 20px -6px rgba(99,102,241,0.6);
+  }
+  .brand-name { font-weight:700; font-size:15px; letter-spacing:-0.3px; }
+  .brand-name span { color:var(--text-2); font-weight:500; font-size:11px; display:block; }
+
+  .nav-item {
+    display:flex; align-items:center; gap:12px; padding:11px 14px;
+    border-radius:var(--radius-sm); color:var(--text-1); font-size:13.5px;
+    font-weight:500; cursor:pointer; transition:all 0.18s;
+    border:1px solid transparent;
+  }
+  .nav-item:hover { background:var(--bg-2); color:var(--text-0); }
+  .nav-item.active {
+    background:linear-gradient(90deg,rgba(99,102,241,0.18),rgba(139,92,246,0.06));
+    color:var(--text-0); border-color:rgba(99,102,241,0.35);
+  }
+  .nav-item svg { width:18px; height:18px; flex-shrink:0; }
+  .sidebar-footer { margin-top:auto; padding-top:16px; border-top:1px solid var(--border); }
+  .user-chip { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--radius-sm); background:var(--bg-2); }
+  .avatar {
+    width:34px; height:34px; border-radius:50%;
+    background:linear-gradient(135deg,#6366f1,#8b5cf6);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:12px; flex-shrink:0;
+  }
+  .user-chip .name { font-size:13px; font-weight:600; }
+  .user-chip .role { font-size:11px; color:var(--text-2); }
+
+  /* ---------- MAIN ---------- */
+  .main { flex:1; padding:32px 40px; max-width:1200px; width:100%; overflow-y:auto; height:100vh; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; }
+  .page-title { font-size:22px; font-weight:700; letter-spacing:-0.5px; }
+  .page-sub { font-size:13px; color:var(--text-2); margin-top:3px; }
+  .topbar-right { display:flex; align-items:center; gap:10px; }
+  .icon-btn {
+    width:38px; height:38px; border-radius:10px; background:var(--bg-2);
+    border:1px solid var(--border); display:flex; align-items:center;
+    justify-content:center; cursor:pointer; color:var(--text-1); transition:all 0.18s;
+  }
+  .icon-btn:hover { background:var(--bg-3); color:var(--text-0); border-color:var(--border-strong); }
+  .icon-btn svg { width:17px; height:17px; }
+
+  /* ---------- GRID / PANEL ---------- */
+  .grid { display:grid; grid-template-columns:1.25fr 1fr; gap:18px; margin-bottom:18px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-bottom:18px; }
+  .panel {
+    background:var(--bg-1); border:1px solid var(--border);
+    border-radius:var(--radius); padding:22px; position:relative; overflow:hidden;
+  }
+  .panel-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+  .panel-title { font-size:13px; font-weight:600; color:var(--text-1); text-transform:uppercase; letter-spacing:0.8px; }
+  .badge {
+    font-size:10.5px; font-weight:600; padding:4px 9px; border-radius:20px;
+    background:rgba(16,185,129,0.12); color:var(--success);
+    border:1px solid rgba(16,185,129,0.25);
+  }
+  .badge.neutral { background:rgba(255,255,255,0.06); color:var(--text-1); border-color:var(--border); }
+  .badge.yape { background:rgba(168,85,247,0.15); color:#c084fc; border-color:rgba(168,85,247,0.35); }
+  .badge.plin { background:rgba(56,189,248,0.15); color:#38bdf8; border-color:rgba(56,189,248,0.35); }
+
+  /* ---------- BALANCE ---------- */
+  .balance-card {
+    background:linear-gradient(135deg,#1a1f3a 0%,#12162a 100%);
+    border:1px solid var(--border-strong); border-radius:var(--radius);
+    padding:26px; position:relative; overflow:hidden;
+  }
+  .balance-card::after {
+    content:''; position:absolute; top:-80px; right:-80px;
+    width:260px; height:260px;
+    background:radial-gradient(circle,rgba(99,102,241,0.35),transparent 65%);
+    pointer-events:none;
+  }
+  .balance-label { font-size:12px; color:var(--text-1); letter-spacing:0.5px; }
+  .balance-value {
+    font-size:38px; font-weight:800; letter-spacing:-1.5px;
+    margin:8px 0 4px; font-variant-numeric:tabular-nums;
+  }
+  .balance-value small { font-size:18px; font-weight:600; color:var(--text-1); margin-right:4px; }
+  .balance-meta { display:flex; gap:16px; font-size:12px; color:var(--text-2); margin-top:12px; }
+  .balance-meta span b { color:var(--text-0); font-weight:600; }
+  .card-strip {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:24px; padding-top:20px; border-top:1px solid var(--border);
+  }
+  .card-number { font-size:14px; letter-spacing:2.5px; color:var(--text-1); font-family:'SF Mono',monospace; }
+  .card-brand { font-size:11px; font-weight:700; color:var(--text-2); letter-spacing:1px; }
+
+  /* ---------- QUICK ACTIONS ---------- */
+  .quick-actions { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  .qa {
+    display:flex; flex-direction:column; gap:8px; padding:16px;
+    border-radius:var(--radius-sm); background:var(--bg-2);
+    border:1px solid var(--border); cursor:pointer; transition:all 0.18s;
+    color:var(--text-0); text-align:left;
+  }
+  .qa:hover { background:var(--bg-3); border-color:var(--border-strong); transform:translateY(-2px); }
+  .qa .qa-icon {
+    width:34px; height:34px; border-radius:9px;
+    background:rgba(99,102,241,0.15); color:var(--accent);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .qa .qa-icon svg { width:17px; height:17px; }
+  .qa .qa-label { font-size:13px; font-weight:600; }
+  .qa .qa-sub { font-size:11px; color:var(--text-2); }
+
+  /* ---------- WALLET CARDS (YAPE / PLIN) ---------- */
+  .wallet-card {
+    display:flex; align-items:center; gap:14px;
+    padding:16px; border-radius:var(--radius-sm);
+    background:var(--bg-2); border:1px solid var(--border);
+    cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden;
+  }
+  .wallet-card:hover { transform:translateY(-2px); }
+  .wallet-card.yape:hover { border-color:rgba(168,85,247,0.5); box-shadow:0 10px 30px -10px rgba(168,85,247,0.4); }
+  .wallet-card.plin:hover { border-color:rgba(56,189,248,0.5); box-shadow:0 10px 30px -10px rgba(56,189,248,0.4); }
+
+  .wallet-logo {
+    width:48px; height:48px; border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:18px; color:#fff; flex-shrink:0;
+  }
+  .wallet-logo.yape { background:linear-gradient(135deg,#7c2d8f,#a855f7); box-shadow:0 8px 20px -6px rgba(168,85,247,0.6); }
+  .wallet-logo.plin { background:linear-gradient(135deg,#00a9e0,#38bdf8); box-shadow:0 8px 20px -6px rgba(56,189,248,0.6); }
+  .wallet-logo.bank { background:linear-gradient(135deg,#6366f1,#8b5cf6); box-shadow:0 8px 20px -6px rgba(99,102,241,0.6); }
+
+  .wallet-info { flex:1; min-width:0; }
+  .wallet-name { font-size:14px; font-weight:700; }
+  .wallet-sub { font-size:11.5px; color:var(--text-2); margin-top:2px; }
+
+  .wallet-arrow { color:var(--text-2); transition:transform 0.2s; }
+  .wallet-card:hover .wallet-arrow { transform:translateX(3px); color:var(--text-0); }
+
+  /* ---------- TRANSACTIONS ---------- */
+  .tx-list { display:flex; flex-direction:column; gap:4px; }
+  .tx { display:flex; align-items:center; gap:12px; padding:12px 10px; border-radius:var(--radius-sm); transition:background 0.18s; animation:slideIn 0.35s ease; }
+  .tx:hover { background:var(--bg-2); }
+  @keyframes slideIn { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:translateX(0)} }
+  .tx-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .tx-icon svg { width:17px; height:17px; }
+  .tx-icon.in { background:rgba(16,185,129,0.12); color:var(--success); }
+  .tx-icon.out { background:rgba(239,68,68,0.12); color:var(--danger); }
+  .tx-icon.pay { background:rgba(139,92,246,0.12); color:var(--accent-2); }
+  .tx-icon.yape { background:rgba(168,85,247,0.15); color:#c084fc; }
+  .tx-icon.plin { background:rgba(56,189,248,0.15); color:#38bdf8; }
+
+  .tx-info { flex:1; min-width:0; }
+  .tx-name { font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tx-date { font-size:11.5px; color:var(--text-2); margin-top:2px; }
+  .tx-amount { font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .tx-amount.in { color:var(--success); }
+  .tx-amount.out { color:var(--danger); }
+
+  /* ---------- CHART ---------- */
+  .chart { display:flex; align-items:flex-end; gap:10px; height:130px; padding-top:10px; }
+  .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .bar { width:100%; max-width:28px; background:linear-gradient(180deg,var(--accent),var(--accent-2)); border-radius:6px 6px 3px 3px; transition:height 0.6s cubic-bezier(0.34,1.56,0.64,1); min-height:4px; }
+  .bar:hover { opacity:0.85; }
+  .bar-day { font-size:10.5px; color:var(--text-2); font-weight:500; }
+
+  /* ---------- CONVERTER ---------- */
+  .conv-row { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+  .conv-field { flex:1; background:var(--bg-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; }
+  .conv-field label { font-size:10.5px; color:var(--text-2); text-transform:uppercase; letter-spacing:0.6px; }
+  .conv-field .val { font-size:15px; font-weight:700; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .conv-arrow { width:34px; height:34px; border-radius:50%; background:var(--bg-3); display:flex; align-items:center; justify-content:center; color:var(--text-1); }
+  .conv-note { font-size:11px; color:var(--text-2); text-align:center; }
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(4,5,12,0.75);
+    backdrop-filter:blur(6px); display:none; align-items:center;
+    justify-content:center; z-index:100; padding:20px; overflow-y:auto;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:var(--bg-1); border:1px solid var(--border-strong);
+    border-radius:var(--radius); width:100%; max-width:440px;
+    padding:26px; box-shadow:var(--shadow); animation:modalIn 0.22s ease;
+    max-height:90vh; overflow-y:auto;
+  }
+  @keyframes modalIn { from{opacity:0;transform:scale(0.96) translateY(8px)} to{opacity:1;transform:scale(1) translateY(0)} }
+  .modal-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; }
+  .modal-title { font-size:17px; font-weight:700; letter-spacing:-0.3px; }
+  .modal-sub { font-size:12.5px; color:var(--text-2); margin-top:3px; }
+  .modal-close {
+    width:30px; height:30px; border-radius:8px; background:var(--bg-2);
+    border:1px solid var(--border); color:var(--text-1); cursor:pointer;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .modal-close:hover { background:var(--bg-3); color:var(--text-0); }
+
+  .form-field { margin-bottom:16px; }
+  .form-field label { display:block; font-size:12px; color:var(--text-1); margin-bottom:6px; font-weight:500; }
+  .form-field .hint { font-size:11px; color:var(--text-2); margin-top:6px; }
+  .form-field .hint.error { color:var(--danger); }
+
+  .input {
+    width:100%; background:var(--bg-2); border:1px solid var(--border);
+    border-radius:var(--radius-sm); padding:12px 14px; color:var(--text-0);
+    font-size:14px; font-weight:600; font-family:inherit; outline:none;
+    transition:border-color 0.18s, box-shadow 0.18s;
+    font-variant-numeric:tabular-nums;
+  }
+  .input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(99,102,241,0.15); }
+  .input.error { border-color:var(--danger); }
+
+  .btn-row { display:flex; gap:10px; margin-top:22px; }
+  .btn {
+    flex:1; padding:12px; border-radius:var(--radius-sm); border:none;
+    font-size:13.5px; font-weight:600; cursor:pointer; font-family:inherit;
+    transition:all 0.18s;
+  }
+  .btn-primary {
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff; box-shadow:0 8px 20px -6px rgba(99,102,241,0.6);
+  }
+  .btn-primary:hover { transform:translateY(-1px); box-shadow:0 12px 26px -6px rgba(99,102,241,0.7); }
+  .btn-yape { background:linear-gradient(135deg,#7c2d8f,#a855f7); color:#fff; box-shadow:0 8px 20px -6px rgba(168,85,247,0.6); }
+  .btn-yape:hover { transform:translateY(-1px); box-shadow:0 12px 26px -6px rgba(168,85,247,0.7); }
+  .btn-plin { background:linear-gradient(135deg,#00a9e0,#38bdf8); color:#fff; box-shadow:0 8px 20px -6px rgba(56,189,248,0.6); }
+  .btn-plin:hover { transform:translateY(-1px); box-shadow:0 12px 26px -6px rgba(56,189,248,0.7); }
+  .btn-secondary { background:var(--bg-3); color:var(--text-1); }
+  .btn-secondary:hover { background:#232838; color:var(--text-0); }
+
+  /* ---------- WALLET SELECTOR ---------- */
+  .wallet-selector { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+  .wallet-option {
+    display:flex; align-items:center; gap:12px; padding:14px;
+    border-radius:var(--radius-sm); background:var(--bg-2);
+    border:1.5px solid var(--border); cursor:pointer; transition:all 0.18s;
+  }
+  .wallet-option:hover { background:var(--bg-3); }
+  .wallet-option.selected.yape { border-color:#a855f7; background:rgba(168,85,247,0.1); }
+  .wallet-option.selected.plin { border-color:#38bdf8; background:rgba(56,189,248,0.1); }
+  .wallet-option.selected.bank { border-color:#6366f1; background:rgba(99,102,241,0.1); }
+  .wallet-option .wallet-logo { width:42px; height:42px; font-size:15px; border-radius:12px; }
+  .wallet-option .wallet-name { font-size:13.5px; }
+  .wallet-option .wallet-sub { font-size:11px; }
+  .wallet-option .check {
+    width:20px; height:20px; border-radius:50%; border:2px solid var(--border-strong);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    color:transparent; font-size:12px; transition:all 0.18s;
+  }
+  .wallet-option.selected .check { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .wallet-option.selected.yape .check { background:#a855f7; border-color:#a855f7; }
+  .wallet-option.selected.plin .check { background:#38bdf8; border-color:#38bdf8; }
+
+  /* ---------- TOAST ---------- */
+  .toast {
+    position:fixed; bottom:24px; left:50%;
+    transform:translateX(-50%) translateY(100px);
+    background:var(--bg-3); border:1px solid var(--border-strong);
+    padding:12px 20px; border-radius:12px; font-size:13px; font-weight:500;
+    display:flex; align-items:center; gap:10px; box-shadow:var(--shadow);
+    opacity:0; transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index:200;
+  }
+  .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+  .toast.success { border-color:rgba(16,185,129,0.4); color:var(--success); }
+  .toast.error { border-color:rgba(239,68,68,0.4); color:var(--danger); }
+
+  /* ---------- VIEWS ---------- */
+  .view { display:none; animation:fadeIn 0.3s ease; }
+  .view.active { display:block; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .empty { text-align:center; padding:40px 20px; color:var(--text-2); font-size:13px; }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width:960px) {
+    .sidebar { display:none; }
+    .main { padding:20px; height:auto; }
+    .grid, .grid-3 { grid-template-columns:1fr; }
+    body { flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ SIDEBAR ============ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">S</div>
+    <div class="brand-name">SolWallet<span>Pro Banking</span></div>
+  </div>
+
+  <div class="nav-item active" data-view="dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    Panel
+  </div>
+  <div class="nav-item" data-view="wallets">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/><circle cx="17" cy="15" r="1.5"/></svg>
+    Billeteras
+  </div>
+  <div class="nav-item" data-view="movements">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4"/></svg>
+    Movimientos
+  </div>
+  <div class="nav-item" data-view="cards">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+    Tarjetas
+  </div>
+  <div class="nav-item" data-view="exchange">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7h12M8 7l3-3M8 7l3 3M16 17H4M16 17l-3-3M16 17l-3 3"/></svg>
+    Conversor
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">JD</div>
+      <div>
+        <div class="name">Juan Delgado</div>
+        <div class="role">Cuenta Premium</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ============ MAIN ============ -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pageTitle">Panel General</div>
+      <div class="page-sub" id="pageSub">Resumen de tu actividad financiera</div>
+    </div>
+    <div class="topbar-right">
+      <div class="icon-btn" title="Notificaciones">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>
+      </div>
+      <div class="icon-btn" title="Configuración">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW: DASHBOARD ===== -->
+  <section class="view active" id="view-dashboard">
+    <div class="grid">
+      <div class="balance-card">
+        <div class="balance-label">Saldo disponible</div>
+        <div class="balance-value" id="balance">S/ 20,000.00</div>
+        <div class="balance-meta">
+          <span>Disponible: <b id="available">S/ 20,000.00</b></span>
+          <span>Retenido: <b>S/ 0.00</b></span>
+        </div>
+        <div class="card-strip">
+          <div class="card-number">•••• •••• •••• 4829</div>
+          <div class="card-brand">SOLWALLET</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Acciones rápidas</div></div>
+        <div class="quick-actions">
+          <button class="qa" onclick="openTransferModal('yape')">
+            <div class="qa-icon" style="background:rgba(168,85,247,0.15); color:#c084fc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+            <div class="qa-label">Yapear</div>
+            <div class="qa-sub">Enviar por Yape</div>
+          </button>
+          <button class="qa" onclick="openTransferModal('plin')">
+            <div class="qa-icon" style="background:rgba(56,189,248,0.15); color:#38bdf8">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+            <div class="qa-label">Plinear</div>
+            <div class="qa-sub">Enviar por Plin</div>
+          </button>
+          <button class="qa" onclick="openTransferModal('bank')">
+            <div class="qa-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 6l7-4 7 4M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg>
+            </div>
+            <div class="qa-label">Banco</div>
+            <div class="qa-sub">Transferencia CCI</div>
+          </button>
+          <button class="qa" onclick="openModal('receive')">
+            <div class="qa-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            </div>
+            <div class="qa-label">Recargar</div>
+            <div class="qa-sub">Añadir saldo</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Gastos últimos 7 días</div>
+          <div class="badge neutral" id="weeklyTotal">S/ 0.00</div>
+        </div>
+        <div class="chart" id="chart"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Conversor de divisas</div>
+          <div class="badge">Tipo de cambio</div>
+        </div>
+        <div class="conv-row">
+          <div class="conv-field"><label>PEN (S/)</label><div class="val" id="convPen">S/ 20,000.00</div></div>
+          <div class="conv-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </div>
+          <div class="conv-field"><label>USD ($)</label><div class="val" id="convUsd">$ 5,405.41</div></div>
+        </div>
+        <div class="conv-note">1 USD = S/ 3.70 · Actualizado hoy</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Movimientos recientes</div>
+        <div class="badge neutral" onclick="switchView('movements')" style="cursor:pointer">Ver todos</div>
+      </div>
+      <div class="tx-list" id="txListDashboard"></div>
+    </div>
+  </section>
+
+  <!-- ===== VIEW: WALLETS ===== -->
+  <section class="view" id="view-wallets">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Billeteras vinculadas</div>
+        <div class="badge neutral">Interoperabilidad inmediata</div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; margin-bottom:20px">
+
+        <div class="wallet-card yape" onclick="openTransferModal('yape')">
+          <div class="wallet-logo yape">Y</div>
+          <div class="wallet-info">
+            <div class="wallet-name">Yape</div>
+            <div class="wallet-sub">Envío inmediato · Hasta S/ 500 por operación</div>
+          </div>
+          <div class="wallet-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+        </div>
+
+        <div class="wallet-card plin" onclick="openTransferModal('plin')">
+          <div class="wallet-logo plin">P</div>
+          <div class="wallet-info">
+            <div class="wallet-name">Plin</div>
+            <div class="wallet-sub">Interoperable entre bancos · 24/7</div>
+          </div>
+          <div class="wallet-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+        </div>
+
+        <div class="wallet-card bank" onclick="openTransferModal('bank')">
+          <div class="wallet-logo bank">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M3 21h18M3 10h18M5 6l7-4 7 4M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg>
+          </div>
+          <div class="wallet-info">
+            <div class="wallet-name">Cuenta bancaria</div>
+            <div class="wallet-sub">Transferencia por CCI · 1-2 días hábiles</div>
+          </div>
+          <div class="wallet-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="padding:16px; background:var(--bg-2); border-radius:var(--radius-sm); border:1px solid var(--border); font-size:12px; color:var(--text-1); line-height:1.6">
+        <b style="color:var(--text-0)">ℹ️ Importante:</b> Las transferencias a Yape y Plin son <b>inmediatas</b> y se confirman al instante. Las transferencias bancarias por CCI pueden demorar hasta 24 horas hábiles según el banco destino.
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VIEW: MOVEMENTS ===== -->
+  <section class="view" id="view-movements">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Historial completo de transacciones</div>
+        <div class="badge neutral" id="txCount">0 movimientos</div>
+      </div>
+      <div class="tx-list" id="txListFull"></div>
+    </div>
+  </section>
+
+  <!-- ===== VIEW: CARDS ===== -->
+  <section class="view" id="view-cards">
+    <div class="grid-3">
+      <div class="balance-card">
+        <div class="balance-label">Tarjeta virtual · Activa</div>
+        <div style="font-size:18px; font-weight:700; margin:18px 0 6px; letter-spacing:2px">•••• 4829</div>
+        <div style="font-size:11px; color:var(--text-2)">Vence 12/28 · CVV •••</div>
+        <div class="card-strip"><div class="card-brand">SOLWALLET</div><div class="card-brand">VISA</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title" style="margin-bottom:14px">Límites mensuales</div>
+        <div class="balance-label">Transferencias</div>
+        <div class="balance-value" style="font-size:22px">S/ 12,500 <small style="font-size:12px; color:var(--text-2)">/ 20,000</small></div>
+        <div style="height:6px; background:var(--bg-3); border-radius:4px; margin-top:12px; overflow:hidden">
+          <div style="height:100%; width:62.5%; background:linear-gradient(90deg,var(--accent),var(--accent-2))"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title" style="margin-bottom:14px">Seguridad</div>
+        <div style="display:flex; flex-direction:column; gap:10px; font-size:13px">
+          <div style="display:flex; justify-content:space-between"><span style="color:var(--text-1)">Autenticación 2FA</span><span style="color:var(--success); font-weight:600">Activa</span></div>
+          <div style="display:flex; justify-content:space-between"><span style="color:var(--text-1)">PIN transaccional</span><span style="color:var(--success); font-weight:600">Configurado</span></div>
+          <div style="display:flex; justify-content:space-between"><span style="color:var(--text-1)">Último acceso</span><span style="color:var(--text-1)">Hoy 09:42</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VIEW: EXCHANGE ===== -->
+  <section class="view" id="view-exchange">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Tipo de cambio de referencia</div>
+        <div class="badge">En vivo</div>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px">
+        <div><div class="balance-label">USD / PEN</div><div class="balance-value" style="font-size:26px">S/ 3.70</div></div>
+        <div><div class="balance-label">EUR / PEN</div><div class="balance-value" style="font-size:26px">S/ 4.02</div></div>
+        <div><div class="balance-label">BTC / PEN</div><div class="balance-value" style="font-size:26px">S/ 248,400</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ MODAL ============ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========== ESTADO ========== */
+const state = {
+  balance: 20000,
+  transactions: [
+    { id:1, name:'Recarga inicial', type:'in', amount:20000, date:'Hoy · 09:42' },
+    { id:2, name:'Yape · Carlos Mendoza', type:'yape', amount:180, date:'Ayer · 20:15', detail:'987 654 321' },
+    { id:3, name:'Plin · Rosa Quispe', type:'plin', amount:250, date:'Ayer · 13:02', detail:'912 345 678' },
+    { id:4, name:'Pago de servicio · Luz', type:'pay', amount:145, date:'Ayer · 09:30' },
+    { id:5, name:'Transferencia · Banco BCP', type:'out', amount:500, date:'Hace 2 días', detail:'CCI 002-193-...' },
+  ],
+  usdRate: 3.70
+};
+
+const fmt = (n) => 'S/ ' + n.toLocaleString('es-PE', { minimumFractionDigits:2, maximumFractionDigits:2 });
+
+/* ========== RENDER ========== */
+function render() {
+  document.getElementById('balance').textContent = fmt(state.balance);
+  document.getElementById('available').textContent = fmt(state.balance);
+  document.getElementById('convPen').textContent = fmt(state.balance);
+  document.getElementById('convUsd').textContent = '$ ' + (state.balance / state.usdRate).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+
+  const recent = state.transactions.slice(0, 4);
+  document.getElementById('txListDashboard').innerHTML = recent.length ? recent.map(txRow).join('') : '<div class="empty">No hay movimientos</div>';
+  document.getElementById('txListFull').innerHTML = state.transactions.map(txRow).join('');
+  document.getElementById('txCount').textContent = state.transactions.length + ' movimientos';
+
+  renderChart();
+}
+
+function txRow(t) {
+  const icons = {
+    in: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>',
+    out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+    pay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+    yape: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
+    plin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>'
+  };
+  const sign = t.type === 'in' ? '+' : '−';
+  return `
+    <div class="tx">
+      <div class="tx-icon ${t.type}">${icons[t.type]}</div>
+      <div class="tx-info">
+        <div class="tx-name">${t.name}</div>
+        <div class="tx-date">${t.date}${t.detail ? ' · ' + t.detail : ''}</div>
+      </div>
+      <div class="tx-amount ${t.type === 'in' ? 'in' : 'out'}">${sign} ${fmt(t.amount)}</div>
+    </div>`;
+}
+
+function renderChart() {
+  const days = ['L','M','M','J','V','S','D'];
+  const data = [120, 350, 89, 145, 220, 480, 190];
+  const max = Math.max(...data);
+  document.getElementById('weeklyTotal').textContent = fmt(data.reduce((a,b)=>a+b,0));
+  document.getElementById('chart').innerHTML = data.map((v,i) => `
+    <div class="bar-col">
+      <div class="bar" style="height:${(v/max)*100}%"></div>
+      <div class="bar-day">${days[i]}</div>
+    </div>`).join('');
+}
+
+/* ========== NAVEGACIÓN ========== */
+const titles = {
+  dashboard: ['Panel General', 'Resumen de tu actividad financiera'],
+  wallets: ['Billeteras', 'Yape, Plin y cuentas bancarias vinculadas'],
+  movements: ['Movimientos', 'Historial completo de transacciones'],
+  cards: ['Tarjetas', 'Gestiona tus tarjetas y seguridad'],
+  exchange: ['Conversor', 'Tipos de cambio de referencia']
+};
+
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+    switchView(el.dataset.view);
+  });
+});
+
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === name));
+  const [t, s] = titles[name];
+  document.getElementById('pageTitle').textContent = t;
+  document.getElementById('pageSub').textContent = s;
+}
+
+/* ========== MODAL: TRANSFERENCIA CON WALLETS ========== */
+let selectedWallet = 'yape';
+let currentModal = null;
+
+function openTransferModal(wallet) {
+  selectedWallet = wallet || 'yape';
+  currentModal = 'transfer';
+  renderTransferModal();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function renderTransferModal() {
+  const cfg = {
+    yape: { name:'Yape', color:'#a855f7', btnClass:'btn-yape', limit:500, subtitle:'Envío inmediato a celular Yape', fieldLabel:'Celular Yape (9 dígitos)', fieldPlaceholder:'987654321' },
+    plin: { name:'Plin', color:'#38bdf8', btnClass:'btn-plin', limit:2000, subtitle:'Interoperable entre bancos', fieldLabel:'Celular Plin (9 dígitos)', fieldPlaceholder:'912345678' },
+    bank: { name:'Cuenta bancaria', color:'#6366f1', btnClass:'btn-primary', limit:50000, subtitle:'Transferencia por CCI', fieldLabel:'Número de cuenta / CCI', fieldPlaceholder:'002-193-123456789' }
+  }[selectedWallet];
+
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Transferir por ${cfg.name}</div>
+        <div class="modal-sub">${cfg.subtitle}</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="wallet-selector">
+      ${['yape','plin','bank'].map(w => {
+        const c = {
+          yape: { name:'Yape', sub:'Envío inmediato', color:'#a855f7', cls:'yape' },
+          plin: { name:'Plin', sub:'Interbancario 24/7', color:'#38bdf8', cls:'plin' },
+          bank: { name:'Cuenta bancaria', sub:'Transferencia CCI', color:'#6366f1', cls:'bank' }
+        }[w];
+        return `
+          <div class="wallet-option ${selectedWallet === w ? 'selected' : ''} ${c.cls}" onclick="selectWallet('${w}')">
+            <div class="wallet-logo" style="background:linear-gradient(135deg, ${c.color}, ${c.color}cc)">${c.name[0]}</div>
+            <div class="wallet-info">
+              <div class="wallet-name">${c.name}</div>
+              <div class="wallet-sub">${c.sub}</div>
+            </div>
+            <div class="check">✓</div>
+          </div>`;
+      }).join('')}
+    </div>
+
+    <div class="form-field">
+      <label>${cfg.fieldLabel}</label>
+      <input type="text" class="input" id="destPhone" placeholder="${cfg.fieldPlaceholder}" autocomplete="off">
+      <div class="hint" id="phoneHint"></div>
+    </div>
+
+    <div class="form-field">
+      <label>Monto a enviar (S/)</label>
+      <input type="number" class="input" id="modalAmount" placeholder="0.00" min="0" step="0.01">
+      <div class="hint">Máximo por operación: ${fmt(cfg.limit)}</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn ${cfg.btnClass}" onclick="submitTransfer()">Enviar a ${cfg.name}</button>
+    </div>
+  `;
+
+  setTimeout(() => document.getElementById('destPhone')?.focus(), 100);
+}
+
+function selectWallet(w) {
+  selectedWallet = w;
+  renderTransferModal();
+}
+
+function submitTransfer() {
+  const cfg = {
+    yape: { name:'Yape', limit:500, validatePhone:true },
+    plin: { name:'Plin', limit:2000, validatePhone:true },
+    bank: { name:'Cuenta bancaria', limit:50000, validatePhone:false }
+  }[selectedWallet];
+
+  const dest = document.getElementById('destPhone').value.trim();
+  const amt = parseFloat(document.getElementById('modalAmount').value);
+  const phoneInput = document.getElementById('destPhone');
+  const hint = document.getElementById('phoneHint');
+
+  // Validaciones
+  if (!dest) { hint.textContent = 'Ingresa el número de destino'; hint.className = 'hint error'; phoneInput.classList.add('error'); return; }
+
+  if (cfg.validatePhone) {
+    if (!/^9\d{8}$/.test(dest.replace(/\s/g,''))) {
+      hint.textContent = 'Debe ser un celular peruano válido (9 dígitos, empieza en 9)';
+      hint.className = 'hint error';
+      phoneInput.classList.add('error');
+      return;
+    }
+  }
+
+  if (!amt || amt <= 0) return toast('Ingresa un monto válido', 'error');
+  if (amt > state.balance) return toast('Saldo insuficiente', 'error');
+  if (amt > cfg.limit) return toast(`Máximo ${fmt(cfg.limit)} por operación`, 'error');
+
+  // Procesar
+  state.balance -= amt;
+  const txType = selectedWallet === 'bank' ? 'out' : selectedWallet;
+  const txName = `${cfg.name} · ${selectedWallet === 'bank' ? 'Cuenta destino' : 'Celular ' + dest}`;
+
+  addTx(txName, txType, amt, selectedWallet === 'bank' ? dest : dest);
+  closeModal();
+
+  const labels = { yape:'Yapeado', plin:'Plineado', bank:'Transferido' };
+  toast(`✓ ${labels[selectedWallet]} ${fmt(amt)} correctamente`, 'success');
+}
+
+/* ========== MODALES SIMPLES ========== */
+const simpleConfigs = {
+  receive: { title:'Recargar saldo', sub:'Añade fondos a tu billetera', label:'Monto a recargar (S/)', btn:'Recargar', btnClass:'btn-primary', handler:doReceive },
+  withdraw: { title:'Retirar fondos', sub:'Envía a tu cuenta bancaria', label:'Monto a retirar (S/)', btn:'Retirar', btnClass:'btn-primary', handler:doWithdraw },
+  pay: { title:'Pagar servicio', sub:'Paga facturas y servicios', label:'Monto a pagar (S/)', extra:'Comercio o servicio', extraPlaceholder:'Ej. Luz, Internet, Claro', btn:'Pagar', btnClass:'btn-primary', handler:doPay }
+};
+
+function openModal(type) {
+  currentModal = type;
+  const cfg = simpleConfigs[type];
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">${cfg.title}</div>
+        <div class="modal-sub">${cfg.sub}</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-field">
+      <label>${cfg.label}</label>
+      <input type="number" class="input" id="modalAmount" placeholder="0.00" min="0" step="0.01">
+    </div>
+    ${cfg.extra ? `<div class="form-field"><label>${cfg.extra}</label><input type="text" class="input" id="modalExtra" placeholder="${cfg.extraPlaceholder||''}"></div>` : ''}
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn ${cfg.btnClass}" onclick="submitSimple()">${cfg.btn}</button>
+    </div>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('modalAmount')?.focus(), 100);
+}
+
+function submitSimple() {
+  const amt = parseFloat(document.getElementById('modalAmount').value);
+  const extra = document.getElementById('modalExtra')?.value?.trim();
+  simpleConfigs[currentModal].handler(amt, extra);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  currentModal = null;
+}
+
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'modalOverlay') closeModal();
+});
+
+/* ========== ACCIONES ========== */
+function addTx(name, type, amount, detail) {
+  state.transactions.unshift({
+    id: Date.now(), name, type, amount, detail,
+    date: 'Hoy · ' + new Date().toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit' })
+  });
+  render();
+}
+
+function doReceive(amt) {
+  if (!amt || amt <= 0) return toast('Ingresa un monto válido', 'error');
+  state.balance += amt;
+  addTx('Recarga de saldo', 'in', amt);
+  closeModal();
+  toast(`✓ Recarga de ${fmt(amt)} exitosa`, 'success');
+}
+
+function doWithdraw(amt) {
+  if (!amt || amt <= 0) return toast('Ingresa un monto válido', 'error');
+  if (amt > state.balance) return toast('Saldo insuficiente', 'error');
+  state.balance -= amt;
+  addTx('Retiro a cuenta bancaria', 'out', amt);
+  closeModal();
+  toast(`✓ Retiro de ${fmt(amt)} procesado`, 'success');
+}
+
+function doPay(amt, comercio) {
+  if (!amt || amt <= 0) return toast('Ingresa un monto válido', 'error');
+  if (amt > state.balance) return toast('Saldo insuficiente', 'error');
+  state.balance -= amt;
+  addTx('Pago · ' + (comercio || 'Servicio'), 'pay', amt);
+  closeModal();
+  toast(`✓ Pago de ${fmt(amt)} realizado`, 'success');
+}
+
+/* ========== TOAST ========== */
+let toastTimer;
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+/* ========== INIT ========== */
+render();
+</script>
+</body>
+</html>
